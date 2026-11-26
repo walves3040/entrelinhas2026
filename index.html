@@ -162,6 +162,12 @@ tr.me td{background:light-dark(#fff6d1,#3a3210)}
 .rfoot{padding:0 18px 16px;margin-top:14px}
 .confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:800}
 #bYes{background:var(--bad);color:#fff;border-color:var(--bad)}
+.clue-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:-2px 0 12px}
+button.cluebtn{min-height:40px;padding:0 16px;font-size:15px;background:#ffd23f1f;color:var(--sun);border:2px solid #ffd23f66;border-radius:99px}
+button.cluebtn:hover{background:#ffd23f33}
+.cluemeta{font-size:14px;color:var(--muted);font-weight:700}
+.clue{margin:0 0 14px;padding:12px 16px 12px 46px;border-radius:14px;background:linear-gradient(90deg,#ffd23f26,#ffd23f0d);border:1px solid #ffd23f55;color:#fff4cc;font-weight:700;position:relative;animation:pop .3s}
+.clue::before{content:"?";position:absolute;left:12px;top:12px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--sun);color:#3a2b00;font:700 16px Fredoka,Nunito,sans-serif}
 /* intro */
 .intro{min-height:min(640px,88vh);display:grid;place-items:center;text-align:center;padding-block:60px}
 .icore{position:relative;z-index:2;display:grid;justify-items:center;gap:14px;width:100%}
@@ -239,6 +245,8 @@ button.link{background:none;border:0;min-height:44px;padding:0 6px;color:var(--p
   </div>
   <div class="prog"><i id="bar"></i></div>
   <p class="pt" id="hint"></p>
+  <div class="clue-row"><button class="cluebtn" id="bClue" aria-expanded="false">Ver pista</button><span class="cluemeta" id="clueMeta"></span></div>
+  <div class="clue hide" id="clue"></div>
   <div class="stage"><div class="rail" id="rail" aria-label="Sua frase"></div></div>
   <div class="lbl">Palavras disponíveis</div>
   <div class="bank" id="bank" aria-label="Palavras disponíveis"></div>
@@ -302,41 +310,41 @@ button.link{background:none;border:0;min-height:44px;padding:0 6px;color:var(--p
 {
 const GROUPS=[
  {n:"Superlativo 1",k:"sup",s:[
-  ["This is the most interesting book I have ever read.","Este é o livro mais interessante que já li."],
-  ["Mount Everest is the highest mountain in the world.","O Monte Everest é a montanha mais alta do mundo."],
-  ["That was the worst movie of the entire year.","Aquele foi o pior filme do ano inteiro. (adjetivo irregular “bad”)"],
-  ["She is the smartest student in our class.","Ela é a aluna mais inteligente da nossa classe."],
-  ["This is the least expensive option available.","Esta é a opção menos cara disponível."]]},
+  ["This is the most interesting book I have ever read.","Este é o livro mais interessante que já li.","Comece com “This is”. Adjetivo longo no superlativo: the most + adjetivo, e o substantivo vem depois do adjetivo. Feche com “I have ever” + verbo."],
+  ["Mount Everest is the highest mountain in the world.","O Monte Everest é a montanha mais alta do mundo.","O nome da montanha abre a frase. Depois: is + the + adjetivo terminado em -est + substantivo. O lugar (in the world) fica no fim."],
+  ["That was the worst movie of the entire year.","Aquele foi o pior filme do ano inteiro. (adjetivo irregular “bad”)","Comece com “That was”. “Bad” é irregular: o superlativo é uma palavra só, depois de “the”. No fim, “entire” vem antes de “year”."],
+  ["She is the smartest student in our class.","Ela é a aluna mais inteligente da nossa classe.","Sujeito + is + the + adjetivo com -est + substantivo. “Da nossa classe” fica no final: in + our + class."],
+  ["This is the least expensive option available.","Esta é a opção menos cara disponível.","“Menos” = the least, e vem logo antes do adjetivo. A palavra “available” fecha a frase, depois do substantivo."]]},
  {n:"Comparativo 1",k:"comp",s:[
-  ["This phone is cheaper than the other one.","Este telefone é mais barato que o outro."],
-  ["Learning English is more important than you think.","Aprender inglês é mais importante do que você pensa."],
-  ["My new house is bigger than my old apartment.","Minha casa nova é maior que meu antigo apartamento."],
-  ["Today the weather is better than it was yesterday.","Hoje o tempo está melhor do que estava ontem."],
-  ["This exercise is easier than the last one.","Este exercício é mais fácil que o anterior."]]},
+  ["This phone is cheaper than the other one.","Este telefone é mais barato que o outro.","Sujeito (This + objeto) + is + adjetivo com -er + than. Termine com “the other one”."],
+  ["Learning English is more important than you think.","Aprender inglês é mais importante do que você pensa.","O sujeito começa com um verbo terminado em -ing. Adjetivo longo: more + adjetivo + than. No fim: quem pensa + think."],
+  ["My new house is bigger than my old apartment.","Minha casa nova é maior que meu antigo apartamento.","Em inglês o adjetivo vem antes do substantivo: my + new + house. Depois: is + adjetivo com -er + than + o outro lugar."],
+  ["Today the weather is better than it was yesterday.","Hoje o tempo está melhor do que estava ontem.","A frase começa pelo dia de hoje. “Good” é irregular no comparativo. Depois de “than”: it + was + quando?"],
+  ["This exercise is easier than the last one.","Este exercício é mais fácil que o anterior.","Sujeito + is + adjetivo com -er (o y virou i) + than. Termine com “the last one”."]]},
  {n:"Superlativo 2",k:"sup",s:[
-  ["This is the most delicious cake I have ever tasted.","Este é o bolo mais gostoso que já provei."],
-  ["Tokyo is the largest city in the world.","Tóquio é a maior cidade do mundo."],
-  ["Yesterday was the hottest day of the summer.","Ontem foi o dia mais quente do verão."],
-  ["He is the funniest person in our group of friends.","Ele é a pessoa mais engraçada do nosso grupo de amigos."],
-  ["This is the most difficult problem on the test.","Este é o problema mais difícil da prova."]]},
+  ["This is the most delicious cake I have ever tasted.","Este é o bolo mais gostoso que já provei.","Mesmo molde do livro mais interessante: This is + the most + adjetivo + substantivo + I have ever + verbo."],
+  ["Tokyo is the largest city in the world.","Tóquio é a maior cidade do mundo.","O nome da cidade abre a frase. Depois: is + the + adjetivo com -est + city. O lugar fica no fim."],
+  ["Yesterday was the hottest day of the summer.","Ontem foi o dia mais quente do verão.","Comece pelo “quando”: Yesterday was... Depois: the + adjetivo com -est + day. Feche com “of the summer”."],
+  ["He is the funniest person in our group of friends.","Ele é a pessoa mais engraçada do nosso grupo de amigos.","He is + the + adjetivo com -est (o y virou i) + person. No fim: in our group + of friends."],
+  ["This is the most difficult problem on the test.","Este é o problema mais difícil da prova.","This is + the most + adjetivo + substantivo. “Na prova” = on the test, no final."]]},
  {n:"Comparativo 2",k:"comp",s:[
-  ["The train is faster than the bus.","O trem é mais rápido que o ônibus."],
-  ["This book is thicker than the magazine.","Este livro é mais grosso que a revista."],
-  ["Gold is more valuable than silver.","O ouro é mais valioso que a prata."],
-  ["My dog is friendlier than my cat.","Meu cachorro é mais amigável que meu gato."],
-  ["Your car is cleaner than mine.","Seu carro está mais limpo que o meu."]]},
+  ["The train is faster than the bus.","O trem é mais rápido que o ônibus.","Dois meios de transporte, cada um com “the”. No meio: is + adjetivo com -er + than."],
+  ["This book is thicker than the magazine.","Este livro é mais grosso que a revista.","Sujeito: This + objeto. Depois: is + adjetivo com -er + than + o outro objeto."],
+  ["Gold is more valuable than silver.","O ouro é mais valioso que a prata.","Os metais aparecem sem “the”. Adjetivo longo: more + adjetivo + than, entre os dois metais."],
+  ["My dog is friendlier than my cat.","Meu cachorro é mais amigável que meu gato.","Cada animal vem com “my”. No meio: is + adjetivo com -er (o y virou i) + than."],
+  ["Your car is cleaner than mine.","Seu carro está mais limpo que o meu.","Comece com “Your car”. Depois: is + adjetivo com -er + than. “O meu” é uma palavra só e fecha a frase."]]},
  {n:"Superlativo 3",k:"sup",s:[
-  ["That was the best concert of my life.","Aquele foi o melhor show da minha vida. (adjetivo irregular “good”)"],
-  ["She bought the most beautiful dress in the store.","Ela comprou o vestido mais bonito da loja."],
-  ["This room is the quietest place in the house.","Este quarto é o lugar mais silencioso da casa."],
-  ["It was the most boring meeting I've ever attended.","Foi a reunião mais chata de que já participei."],
-  ["That is the least useful tool in the toolbox.","Aquela é a ferramenta menos útil na caixa de ferramentas."]]},
+  ["That was the best concert of my life.","Aquele foi o melhor show da minha vida. (adjetivo irregular “good”)","Comece com “That was”. “Good” é irregular: o superlativo é uma palavra só, depois de “the”. Feche com “of my life”."],
+  ["She bought the most beautiful dress in the store.","Ela comprou o vestido mais bonito da loja.","Sujeito + verbo no passado + the most + adjetivo + substantivo. O lugar (in the store) fica no fim."],
+  ["This room is the quietest place in the house.","Este quarto é o lugar mais silencioso da casa.","This room + is + the + adjetivo com -est + place. Termine com o lugar: in the house."],
+  ["It was the most boring meeting I've ever attended.","Foi a reunião mais chata de que já participei.","Comece com “It was”. Depois: the most + adjetivo + substantivo. Feche com “I've ever” + verbo."],
+  ["That is the least useful tool in the toolbox.","Aquela é a ferramenta menos útil na caixa de ferramentas.","That is + the least + adjetivo + substantivo. “Na caixa de ferramentas” fica no fim: in the + toolbox."]]},
  {n:"Comparativo 3",k:"comp",s:[
-  ["The exam was harder than we expected.","O exame foi mais difícil do que esperávamos."],
-  ["This coffee is stronger than the one you made yesterday.","Este café está mais forte que o que você fez ontem."],
-  ["Traveling by plane is more comfortable than traveling by car.","Viajar de avião é mais confortável do que viajar de carro."],
-  ["Her grades are worse than they were last semester.","As notas dela estão piores do que estavam no semestre passado. (adjetivo irregular “bad”)"],
-  ["This neighborhood is safer than the downtown area.","Este bairro é mais seguro do que a região do centro."]]}
+  ["The exam was harder than we expected.","O exame foi mais difícil do que esperávamos.","Sujeito + was + adjetivo com -er + than. Depois de “than”: quem esperava + verbo no passado."],
+  ["This coffee is stronger than the one you made yesterday.","Este café está mais forte que o que você fez ontem.","This coffee + is + adjetivo com -er + than + the one. Depois: quem fez + made + quando."],
+  ["Traveling by plane is more comfortable than traveling by car.","Viajar de avião é mais confortável do que viajar de carro.","A frase começa e termina com “Traveling by...”. No meio: is + more + adjetivo + than."],
+  ["Her grades are worse than they were last semester.","As notas dela estão piores do que estavam no semestre passado. (adjetivo irregular “bad”)","Comece com “Her grades are”. “Bad” é irregular no comparativo. Depois de “than”: they were + quando (last + semester)."],
+  ["This neighborhood is safer than the downtown area.","Este bairro é mais seguro do que a região do centro.","Sujeito + is + adjetivo com -er + than. O outro lugar: the + downtown + area."]]}
 ];
 const PROPER=new Set(["Mount","Everest","Tokyo","English","I","I've"]);
 const $=id=>document.getElementById(id);
@@ -390,7 +398,7 @@ $("sets").addEventListener("click",e=>{
   if(g==="all"){list=GROUPS.flatMap(x=>x.s);name="Todas as frases"}
   else if(g==="sup"||g==="comp"){list=GROUPS.filter(x=>x.k===g).flatMap(x=>x.s);name=g==="sup"?"Superlativo":"Comparativo"}
   else{list=GROUPS[+g].s;name=GROUPS[+g].n}
-  sfx.lift();start(list.map(([en,pt])=>({en,pt})),name);
+  sfx.lift();start(list.map(([en,pt,hint])=>({en,pt,hint})),name);
 });
 $("pname").addEventListener("input",()=>$("nameForm").classList.remove("need"));
 $("nameForm").addEventListener("submit",e=>{
@@ -461,6 +469,9 @@ function load(){
   $("gcount").textContent=`Frase ${round.i+1} de ${round.items.length}`;
   $("bar").style.width=(round.i/round.items.length*100)+"%";
   renderHint();
+  $("clue").classList.add("hide");$("clue").textContent=it.hint||"";$("bClue").classList.toggle("hide",!it.hint);
+  $("bClue").textContent="Ver pista";$("bClue").setAttribute("aria-expanded","false");
+  $("clueMeta").textContent=`${it.words.length} palavras · ${/ than$|than /.test(" "+it.en)?"comparativo (procure o than)":"superlativo (the + adjetivo)"}`;
   let order=shuffle(it.words.map((w,k)=>k));
   if(it.words.length>2)while(order.every((k,j)=>it.words[k]===it.words[j]))order=shuffle(order);
   $("rail").className="rail";$("rail").innerHTML="";
@@ -546,6 +557,7 @@ $("bCheck").addEventListener("click",()=>{
     $("fb").className="fb show";
     $("fb").innerHTML=`<h3>Ainda não! Você tem mais 1 tentativa.</h3><p style="margin:4px 0 0">${nOk} de ${it.words.length} palavras estão no lugar certo (em verde). Troque as vermelhas de posição e verifique de novo.</p>`;
     $("bCheck").textContent="Verificar de novo";
+    if(round.items[round.i].hint)openClue(true);
   }else{
     streak=0;setStreak();
     tiles.forEach((w,k)=>{if(got[k]!==it.words[k])w.classList.add("wrong")});
@@ -561,6 +573,8 @@ function done(){
   $("bar").style.width=((round.i+1)/round.items.length*100)+"%";
   $("bNext").textContent=round.i+1<round.items.length?"Próxima →":"Ver resultado";$("bNext").focus();
 }
+function openClue(o){$("clue").classList.toggle("hide",!o);$("bClue").textContent=o?"Esconder pista":"Ver pista";$("bClue").setAttribute("aria-expanded",String(o))}
+$("bClue").addEventListener("click",()=>{openClue($("clue").classList.contains("hide"));sfx.lift()});
 $("bNext").addEventListener("click",()=>{round.i++;if(round.i<round.items.length)load();else finish()});
 $("bQuit").addEventListener("click",()=>{if(round.answers.length)finish();else show("start")});
 
@@ -575,7 +589,7 @@ function finish(){
   $("list").innerHTML=`<h2>Correção frase por frase</h2><p class="note">De primeira vale 1 ponto, na 2ª tentativa vale ½ ponto. Total: ${String(sum).replace(".",",")} de ${n} pontos.</p>`+a.map(x=>{
     const c=x.pts===1?"y":x.pts?"h":"n",t=x.pts===1?"1ª":x.pts?"2ª":"✗";
     return `<div class="it"><span class="ic ${c}">${t}</span><div><p><b>${esc(x.en)}</b></p>${x.pts?"":`<p class="you">Sua resposta: ${esc(cap(x.got.join(" "))+".")}</p>`}<p class="tr">${esc(x.pt)}</p></div></div>`}).join("");
-  lastWrong=a.filter(x=>x.pts<1).map(({en,pt})=>({en,pt}));
+  lastWrong=a.filter(x=>x.pts<1).map(({en,pt,hint})=>({en,pt,hint}));
   $("level").textContent=levelOf(nota);
   if(round.name.startsWith("Revisão")){
     lastEntry=null;$("place").textContent="Rodada de revisão: não entra no ranking.";
