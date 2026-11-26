@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrelinhas – Monte a Frase</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: modern mobile game – bright, chunky, playful, encouraging
+   IDEA: "Entrelinhas" – words living between the lines; letter tiles that drop into place
+   PICTURE: splash card with the title spelled in 3D letter tiles, then the LED game board
+   COLOUR and TYPE: midnight ink ground, hot coral-pink, aqua, sunny yellow; Fredoka,Nunito,sans-serif + Nunito
+   LAYOUT: splash → round picker → board → results + ranking, one centred column */
+:root{color-scheme:dark;
+--bg:#150a12;--board:#3d1533;--board2:#22091c;
+--ink:#fff0f6;--muted:#d2a9c0;--card:#2a0f22;
+--tile:#fffdf6;--tileInk:#2a0f22;--sun:#ffd23f;--pink:#ff4f7b;--aqua:#2ee6c9;--ok:#16b97a;--bad:#ff4f5e;--line:#4a1f3d;
+--ledOff:#4e2042;--g:#3dfc9a;--r:#ff4f5e}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 600px at 10% -10%,#ff4f7b33,transparent 60%),radial-gradient(800px 600px at 110% 20%,#2ee6c92b,transparent 60%),radial-gradient(700px 500px at 50% 120%,#ffd23f1f,transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 48px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-bottom:16px}
+header h1{font-size:clamp(26px,4vw,34px)}header h1 span{color:var(--pink)}
+header p{margin:4px 0 0;color:var(--muted)}
+button{font:800 16px Nunito,sans-serif;min-height:46px;padding:0 20px;border-radius:14px;border:2px solid transparent;cursor:pointer;background:var(--card);color:var(--ink);border-color:var(--line)}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button.pri{background:linear-gradient(#ff6b90,var(--pink));color:#fff;border-color:transparent;box-shadow:0 5px 0 #b8264d,0 10px 24px -8px #ff4f7b99}
+button.pri:active{transform:translateY(4px);box-shadow:0 1px 0 #b8264d}button.ghostb{background:#ffffff12;color:var(--ink);border-color:#ffffff22}
+button:disabled{opacity:.45;cursor:not-allowed}
+.board{background:linear-gradient(165deg,var(--board),var(--board2));border-radius:28px;padding:calc(clamp(16px,3vw,30px) + 22px) clamp(16px,3vw,30px);color:#fff;box-shadow:0 30px 60px -24px #000,0 0 0 1px #ffffff14,inset 0 1px 0 #ffffff1c;position:relative;overflow:hidden}
+/* LEDs */
+.leds{position:absolute;left:18px;right:18px;display:flex;justify-content:space-between;pointer-events:none}
+.leds.t{top:10px}.leds.b{bottom:10px}
+.led{width:11px;height:11px;border-radius:50%;background:var(--ledOff);box-shadow:inset 0 -2px 3px #0006;animation:chase 2.2s linear infinite;animation-delay:calc(var(--i) * -0.09s)}
+.leds.b .led{animation-direction:reverse}
+@keyframes chase{0%,72%{background:var(--ledOff);box-shadow:inset 0 -2px 3px #0006}80%{background:var(--aqua);box-shadow:0 0 10px 2px #2ee6c9aa,inset 0 -2px 3px #0003}}
+.board[data-fx=ok] .led{animation:blinkG .22s steps(1) 6;background:var(--g)}
+.board[data-fx=bad] .led{animation:blinkR .2s steps(1) 6;background:var(--r)}
+.board[data-fx=party] .led{animation:party 1s linear infinite;animation-delay:calc(var(--i) * -0.05s)}
+@keyframes blinkG{0%{background:var(--g);box-shadow:0 0 12px 3px #4dff8acc}50%{background:var(--ledOff);box-shadow:none}}
+@keyframes blinkR{0%{background:var(--r);box-shadow:0 0 12px 3px #ff4d5ecc}50%{background:var(--ledOff);box-shadow:none}}
+@keyframes party{0%{background:#ff4d5e;box-shadow:0 0 10px #ff4d5e}25%{background:#ffcf33;box-shadow:0 0 10px #ffcf33}50%{background:#4dff8a;box-shadow:0 0 10px #4dff8a}75%{background:#59c8ff;box-shadow:0 0 10px #59c8ff}100%{background:#ff4d5e;box-shadow:0 0 10px #ff4d5e}}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:center;font-weight:800}
+.tag{background:#ffffff1f;border-radius:99px;padding:4px 12px;font-size:14px}
+.lamps{display:flex;align-items:center;gap:7px;font-size:14px;color:#f3dbe7}
+.lamp{width:16px;height:16px;border-radius:50%;background:var(--g);box-shadow:0 0 10px 2px #4dff8a99,inset 0 -3px 4px #0004;transition:background .3s,box-shadow .3s}
+.lamp.off{background:#47234a;box-shadow:inset 0 -3px 4px #0006}
+.streak{font-family:Fredoka,Nunito,sans-serif;font-size:15px;background:#000a;color:var(--sun);border-radius:8px;padding:2px 10px;letter-spacing:.02em;text-shadow:0 0 8px #ffd23faa}
+.streak.hot{animation:pulse .6s ease 2}
+@keyframes pulse{50%{transform:scale(1.18)}}
+.prog{height:8px;background:#ffffff26;border-radius:99px;margin:12px 0 18px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--aqua),var(--pink));width:0;transition:width .4s;box-shadow:0 0 12px #ff4f7b88}
+.pt{font-size:17px;color:#f3dbe7;margin:0 0 12px;min-height:1.5em}
+.pt b{color:var(--sun)}
+/* the recessed slot */
+.stage{perspective:900px}
+.rail{min-height:90px;border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+ background:linear-gradient(#140611,#2b0c24);box-shadow:inset 0 8px 16px #0009,inset 0 -2px 0 #ffffff1a,0 1px 0 #ffffff22;
+ border:2px solid #140611;transform:rotateX(9deg);transform-origin:50% 100%;transition:border-color .2s,box-shadow .2s;transform-style:preserve-3d}
+.rail.over{border-color:var(--aqua);box-shadow:inset 0 8px 16px #0009,0 0 0 3px #2ee6c955,0 0 22px #2ee6c955}
+.rail.thunk{animation:thunk .28s ease}
+@keyframes thunk{40%{box-shadow:inset 0 12px 22px #000c,0 0 18px #ffcf3366}}
+.rail.ok{border-color:var(--g);box-shadow:inset 0 8px 16px #0009,0 0 24px #4dff8a88}
+.rail.bad{border-color:var(--r);box-shadow:inset 0 8px 16px #0009,0 0 24px #ff4d5e88;animation:shake .4s}
+@keyframes shake{20%,60%{transform:rotateX(9deg) translateX(-7px)}40%,80%{transform:rotateX(9deg) translateX(7px)}}
+.rail .empty{color:#ffffff88;font-weight:700;padding:0 6px}
+.dot{font:800 26px Fredoka,Nunito,sans-serif;color:#fff;padding:0 2px}
+.lbl{font-size:13px;font-weight:800;color:var(--muted);margin:22px 0 8px}
+.bank{min-height:70px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;padding:4px 0}
+.bank.over{outline:3px dashed var(--sun);outline-offset:6px;border-radius:12px}
+.w{font:800 19px Nunito,sans-serif;background:linear-gradient(#fffef9,#f3eedb);color:var(--tileInk);padding:9px 15px;border-radius:10px;
+ box-shadow:0 5px 0 #bfb595,0 10px 14px -4px #000a;cursor:grab;user-select:none;touch-action:none;transition:transform .15s,box-shadow .15s;position:relative}
+.bank .w:hover{transform:translateY(-3px);box-shadow:0 8px 0 #bfb595,0 14px 16px -4px #000a}
+.rail .w{box-shadow:0 2px 0 #bfb595,0 4px 6px -2px #0009}
+.w:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.w.ghost{position:fixed;z-index:50;pointer-events:none;transform:rotate(-4deg) scale(1.14);box-shadow:0 10px 0 #bfb595,0 26px 30px -6px #000c;cursor:grabbing}
+.w.lift{opacity:.25}
+.w.seat{animation:seat .42s cubic-bezier(.3,1.4,.5,1)}
+@keyframes seat{0%{transform:translateY(-22px) scale(1.16);box-shadow:0 14px 0 #bfb595,0 30px 28px -6px #000c}
+ 55%{transform:translateY(3px) scale(.93,.9);box-shadow:0 0 0 #bfb595,inset 0 4px 8px #0005}
+ 80%{transform:translateY(-2px) scale(1.02)}100%{transform:none}}
+.w.pop{animation:pop .32s ease}
+@keyframes pop{0%{transform:translateY(10px) scale(.9)}60%{transform:translateY(-6px) scale(1.05)}100%{transform:none}}
+.rail .w::after{content:"";position:absolute;inset:auto 8px -6px;height:6px;border-radius:50%;background:#ffcf33;opacity:0;filter:blur(4px)}
+.rail .w.seat::after{animation:glow .5s}
+@keyframes glow{30%{opacity:.9}}
+.rail.ok .w{background:linear-gradient(#effff4,#d5f7e2);box-shadow:0 2px 0 #8fd1aa,0 0 14px #4dff8a66}
+.w.wrong{background:linear-gradient(#fff0ee,#ffd9d4);box-shadow:0 2px 0 #e79a91,0 0 14px #ff4d5e77}
+.w.right{background:linear-gradient(#effff4,#d5f7e2);box-shadow:0 2px 0 #8fd1aa}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center}
+.ctrl .sp{flex:1}
+.fb{margin-top:16px;border-radius:14px;padding:12px 16px;background:#ffffff14;display:none}
+.fb.show{display:block;animation:pop .3s}
+.fb h3{font-size:24px}
+.fb .ans{font-weight:800;color:var(--sun)}
+.fb .pts{display:inline-block;margin-left:8px;font:800 16px Fredoka,Nunito,sans-serif;color:#1b1600;background:var(--sun);border-radius:8px;padding:0 8px;vertical-align:middle}
+.tgl{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:#f3dbe7;cursor:pointer;min-height:44px}
+.tgl input{width:20px;height:20px;accent-color:var(--sun)}
+.conf{position:absolute;top:-10px;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:fall 1.5s ease-in forwards;z-index:5}
+@keyframes fall{to{transform:translate(var(--dx),540px) rotate(var(--r));opacity:0}}
+/* start */
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:16px 0 6px}
+.set{background:#ffffff0d;border:2px solid #ffffff1f;color:#fff;border-radius:16px;padding:14px 16px;text-align:left;min-height:86px;display:flex;flex-direction:column;justify-content:center;gap:2px;box-shadow:0 5px 0 #140611;transition:transform .12s}
+.set:hover{border-color:var(--aqua);transform:translateY(-2px)}
+.set:active{transform:translateY(3px);box-shadow:0 1px 0 #140611}
+.set b{font:800 21px Fredoka,Nunito,sans-serif}
+.set span{font-weight:600;font-size:14px;color:var(--muted)}
+.set.all{background:linear-gradient(135deg,var(--pink),#ff8a5c);color:#fff;border-color:transparent;box-shadow:0 5px 0 #b8264d}
+.set.all span{color:#ffe3ea}
+.how{color:#f3dbe7;margin:6px 0 0;max-width:64ch}
+.rules{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0;padding:0;list-style:none;color:#f3dbe7;font-size:15px}
+.rules b{color:var(--sun)}
+/* result */
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:center}
+.ring{width:min(240px,70vw);aspect-ratio:1;margin:0 auto;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 36px #ff4f7b44}
+.ring .in{width:76%;aspect-ratio:1;border-radius:50%;background:var(--board2);display:grid;place-items:center;text-align:center;box-shadow:inset 0 6px 14px #0008}
+.ring .n{font:800 clamp(54px,9vw,76px)/1 Fredoka,Nunito,sans-serif;color:var(--sun);text-shadow:0 0 16px #ffcf3388}
+.ring .s{font-size:14px;font-weight:700;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.stat{background:#ffffff14;border-radius:14px;padding:10px 12px}
+.stat b{display:block;font:800 28px/1.1 Fredoka,Nunito,sans-serif}
+.stat span{font-size:13px;font-weight:700;color:var(--muted)}
+.msg{font:800 24px Fredoka,Nunito,sans-serif;margin:0}
+.list{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.list h2{font-size:24px;padding:16px 18px 6px}
+.list .note{margin:0;padding:0 18px 10px;color:var(--muted);font-size:14px}
+.it{display:grid;grid-template-columns:38px minmax(0,1fr);gap:4px 10px;padding:12px 18px;border-top:1px solid var(--line)}
+.it .ic{font:800 14px Fredoka,Nunito,sans-serif;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.it .ic.y{background:var(--ok)}.it .ic.h{background:#d69a00}.it .ic.n{background:var(--bad)}
+.it p{margin:0}.it .you{color:var(--bad);font-weight:700}.it .tr{color:var(--muted);font-size:14px}
+.nm{margin:18px 0 4px;display:grid;gap:6px;max-width:460px}
+.nm label{font-weight:800;color:#fff}
+.nm input{font:700 17px Nunito,sans-serif;min-height:54px;padding:0 18px;border-radius:14px;border:2px solid #ffffff1f;background:#1a0815;color:#fff;box-shadow:inset 0 4px 10px #0008}
+.nm input::placeholder{color:#b08aa1}
+.nm input:focus{outline:none;border-color:var(--aqua);box-shadow:inset 0 4px 10px #0008,0 0 18px #2ee6c955}
+.nm .err{color:#ffb3ab;font-weight:700;font-size:14px;display:none}
+.nm.need .err{display:block}.nm.need input{border-color:var(--r);animation:shake2 .35s}
+@keyframes shake2{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.level{display:inline-block;font:600 15px Fredoka,Nunito,sans-serif;background:var(--aqua);color:#062b26;border-radius:8px;padding:1px 10px;margin-bottom:6px}
+.place{margin:4px 0 0;font-weight:800;color:#f3dbe7}.place b{color:var(--sun)}
+.rank{margin-top:22px}
+.rhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:16px 18px 4px}
+.rhead h2{padding:0;font-size:26px}
+.rsel{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--muted)}
+.rsel select{font:700 16px Nunito,sans-serif;min-height:44px;border-radius:10px;padding:0 10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.nmc{white-space:normal;font-weight:800}
+.r{text-align:right}
+td.r{font-variant-numeric:tabular-nums}
+.pos{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font:800 15px Fredoka,Nunito,sans-serif;background:var(--line);color:var(--ink)}
+.pos.p1{background:linear-gradient(#ffe066,#e0a800);color:#3b2a00;box-shadow:0 0 12px #ffcf3388}
+.pos.p2{background:linear-gradient(#f1f3f7,#aab2c0);color:#222}
+.pos.p3{background:linear-gradient(#f0b27a,#b86b2a);color:#2c1400}
+tr.me td{background:light-dark(#fff6d1,#3a3210)}
+.empty-r{padding:22px 18px;color:var(--muted);text-align:center}
+.rfoot{padding:0 18px 16px;margin-top:14px}
+.confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:800}
+#bYes{background:var(--bad);color:#fff;border-color:var(--bad)}
+/* intro */
+.intro{min-height:min(640px,88vh);display:grid;place-items:center;text-align:center;padding-block:60px}
+.icore{position:relative;z-index:2;display:grid;justify-items:center;gap:14px;width:100%}
+.pill{font:600 clamp(18px,2.6vw,24px) Fredoka,Nunito,sans-serif;letter-spacing:.04em;color:#062b26;background:var(--aqua);padding:4px 20px;border-radius:99px;box-shadow:0 4px 0 #139b86,0 0 24px #2ee6c966;animation:drop .6s cubic-bezier(.3,1.5,.5,1) both}
+.logo{display:flex;flex-wrap:wrap;justify-content:center;gap:10px clamp(10px,2vw,22px);margin:6px 0 0}
+.wd{display:flex;gap:clamp(3px,.6vw,7px)}
+.lt{display:grid;place-items:center;width:clamp(30px,6.4vw,64px);height:clamp(40px,8.4vw,84px);border-radius:clamp(8px,1.2vw,14px);font:700 clamp(24px,5.4vw,56px)/1 Fredoka,Nunito,sans-serif;color:#fff;
+ background:linear-gradient(#ffffff30,#ffffff00 50%),var(--c);box-shadow:0 clamp(4px,.8vw,8px) 0 var(--e),0 18px 24px -8px #000c;animation:drop .7s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--i) * 70ms + .15s);text-shadow:0 2px 0 #0002}
+.lt:nth-child(odd){transform:rotate(-2deg)}.lt:nth-child(even){transform:rotate(2deg)}
+@keyframes drop{0%{opacity:0;translate:0 -60px;scale:1.3}60%{opacity:1;translate:0 6px;scale:.95}100%{translate:0 0;scale:1}}
+.tagline{margin:4px 0 6px;font-weight:700;color:#f3dbe7;font-size:clamp(16px,2vw,19px)}
+.intro .nm{margin:8px 0 0;width:min(520px,100%);text-align:left}
+.nrow{display:flex;flex-wrap:wrap;gap:10px}
+.nrow input{flex:1 1 220px}.nrow button{flex:1 0 auto;max-width:100%}@media(min-width:601px){.nrow button{flex:0 0 auto}}
+button.big{min-height:54px;font-size:18px;padding:0 26px}
+.float i{position:absolute;left:var(--x);top:var(--y);font:800 16px Nunito;font-style:normal;color:#2a0f22;background:#fffdf6;padding:7px 13px;border-radius:10px;box-shadow:0 4px 0 #e0c9d6;opacity:.13;animation:bob 7s ease-in-out infinite;animation-delay:var(--d);z-index:1}
+@keyframes bob{50%{transform:translateY(-14px) rotate(4deg)}}
+.hello{margin:0 0 8px;font-weight:700;color:#f3dbe7}.hello b{color:var(--aqua)}
+button.link{background:none;border:0;min-height:44px;padding:0 6px;color:var(--pink);text-decoration:underline;font-size:15px}
+@media(max-width:600px){.float{display:none}.intro{min-height:auto}}
+.hide{display:none!important}
+@media(max-width:640px){table{font-size:14px}th,td{padding:8px}.hm{display:none}.res{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.w{font-size:17px;padding:8px 12px}.ctrl button{flex:1}.ctrl .sp{display:none}.led{width:8px;height:8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rail{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header id="hdr" class="hide">
+  <div><h1><span>Entre</span>linhas</h1><p>Eletiva · Monte a Frase – comparativo e superlativo</p></div>
+  <button class="ghostb" id="bHome">Tela inicial</button>
+</header>
+
+<section class="board intro" id="intro">
+  <div class="float" aria-hidden="true"><i style="--x:6%;--y:18%;--d:0s">the most</i><i style="--x:78%;--y:12%;--d:-2s">better than</i><i style="--x:84%;--y:70%;--d:-4s">the best</i><i style="--x:4%;--y:74%;--d:-6s">-er than</i><i style="--x:70%;--y:40%;--d:-3s">the least</i></div>
+  <div class="icore">
+    <span class="pill">Eletiva</span>
+    <h1 class="logo" aria-label="Entrelinhas"><span class="wd" id="w1"></span><span class="wd" id="w2"></span></h1>
+    <p class="tagline">Monte a frase · Comparativo e Superlativo em inglês</p>
+    <form class="nm" id="nameForm" autocomplete="off">
+      <label for="pname">Quem vai jogar?</label>
+      <div class="nrow">
+        <input id="pname" maxlength="24" placeholder="Digite seu nome">
+        <button class="pri big" type="submit">Jogar ▶</button>
+      </div>
+      <span class="err" id="perr">Digite seu nome para começar.</span>
+    </form>
+    <button class="ghostb" id="bSeeRank">Ver classificação</button>
+  </div>
+</section>
+
+<section class="board hide" id="start">
+  <p class="hello">Olá, <b id="hiName"></b>! <button class="link" id="bChange">trocar jogador</button></p>
+  <h2 style="font-size:clamp(28px,4vw,38px)">Escolha a rodada</h2>
+  <p class="how">Arraste as palavras (ou toque nelas) e encaixe cada uma no painel até formar a frase na ordem certa.</p>
+  <ul class="rules">
+    <li><b>2 tentativas</b> por frase</li>
+    <li>Acertou de primeira: <b>1 ponto</b></li>
+    <li>Acertou na 2ª: <b>½ ponto</b></li>
+    <li>Nota final de <b>1 a 10</b></li>
+  </ul>
+  <div class="sets" id="sets"></div>
+  <div class="ctrl">
+    <label class="tgl"><input type="checkbox" id="tr0" checked> Mostrar a tradução como dica</label>
+    <label class="tgl"><input type="checkbox" id="snd0" checked> Som</label>
+  </div>
+</section>
+
+<section class="board hide" id="game">
+  <div class="top">
+    <span id="gname" class="tag"></span>
+    <span id="gplayer" class="tag"></span>
+    <span class="streak" id="streak">SEQUÊNCIA 0</span>
+    <span class="lamps">Tentativas <i class="lamp" id="l1"></i><i class="lamp" id="l2"></i></span>
+    <span id="gcount"></span>
+  </div>
+  <div class="prog"><i id="bar"></i></div>
+  <p class="pt" id="hint"></p>
+  <div class="stage"><div class="rail" id="rail" aria-label="Sua frase"></div></div>
+  <div class="lbl">Palavras disponíveis</div>
+  <div class="bank" id="bank" aria-label="Palavras disponíveis"></div>
+  <div class="fb" id="fb"></div>
+  <div class="ctrl">
+    <button id="bClear">Limpar</button>
+    <label class="tgl"><input type="checkbox" id="tr1" checked> Tradução</label>
+    <label class="tgl"><input type="checkbox" id="snd1" checked> Som</label>
+    <span class="sp"></span>
+    <button id="bQuit">Encerrar</button>
+    <button class="pri" id="bCheck" disabled>Verificar</button>
+    <button class="pri hide" id="bNext">Próxima →</button>
+  </div>
+</section>
+
+<section class="hide" id="result">
+  <div class="board" id="rboard">
+    <div class="res">
+      <div class="ring" id="ring"><div class="in"><div><div class="n" id="nota"></div><div class="s">nota de 1 a 10</div></div></div></div>
+      <div>
+        <span class="level" id="level"></span>
+        <p class="msg" id="msg"></p>
+        <p class="place" id="place"></p>
+        <div class="stats">
+          <div class="stat"><b id="sPct"></b><span>de acerto</span></div>
+          <div class="stat"><b id="s1"></b><span>de primeira</span></div>
+          <div class="stat"><b id="s2"></b><span>na 2ª tentativa</span></div>
+          <div class="stat"><b id="s0"></b><span>para revisar</span></div>
+        </div>
+        <div class="ctrl" style="margin-top:6px">
+          <button class="pri" id="bRetry">Jogar de novo</button>
+          <button id="bWrong">Refazer as que errei</button>
+          <button id="bMenu">Outra rodada</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="list" id="list"></div>
+</section>
+
+<section class="list rank" id="rank">
+  <div class="rhead">
+    <h2>Classificação</h2>
+    <label class="rsel">Rodada <select id="rf"></select></label>
+  </div>
+  <p class="note">Ordem: maior porcentagem de acerto; no empate, quem fez mais frases e depois quem jogou primeiro. Rodadas de revisão não entram no ranking.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>#</th><th>Jogador</th><th>Nível</th><th class="r">Nota</th><th class="r">Acerto</th><th>Rodada</th><th class="r">Data</th></tr></thead>
+    <tbody id="rbody"></tbody>
+  </table></div>
+  <div class="ctrl rfoot">
+    <button id="bCopy">Copiar ranking</button>
+    <button id="bReset">Zerar ranking</button>
+    <span class="confirm hide" id="cfm">Apagar todo o ranking? <button id="bYes">Sim, apagar</button><button id="bNo">Cancelar</button></span>
+    <span class="note" id="cmsg"></span>
+  </div>
+</section>
+</div>
+
+<script>
+{
+const GROUPS=[
+ {n:"Superlativo 1",k:"sup",s:[
+  ["This is the most interesting book I have ever read.","Este é o livro mais interessante que já li."],
+  ["Mount Everest is the highest mountain in the world.","O Monte Everest é a montanha mais alta do mundo."],
+  ["That was the worst movie of the entire year.","Aquele foi o pior filme do ano inteiro. (adjetivo irregular “bad”)"],
+  ["She is the smartest student in our class.","Ela é a aluna mais inteligente da nossa classe."],
+  ["This is the least expensive option available.","Esta é a opção menos cara disponível."]]},
+ {n:"Comparativo 1",k:"comp",s:[
+  ["This phone is cheaper than the other one.","Este telefone é mais barato que o outro."],
+  ["Learning English is more important than you think.","Aprender inglês é mais importante do que você pensa."],
+  ["My new house is bigger than my old apartment.","Minha casa nova é maior que meu antigo apartamento."],
+  ["Today the weather is better than it was yesterday.","Hoje o tempo está melhor do que estava ontem."],
+  ["This exercise is easier than the last one.","Este exercício é mais fácil que o anterior."]]},
+ {n:"Superlativo 2",k:"sup",s:[
+  ["This is the most delicious cake I have ever tasted.","Este é o bolo mais gostoso que já provei."],
+  ["Tokyo is the largest city in the world.","Tóquio é a maior cidade do mundo."],
+  ["Yesterday was the hottest day of the summer.","Ontem foi o dia mais quente do verão."],
+  ["He is the funniest person in our group of friends.","Ele é a pessoa mais engraçada do nosso grupo de amigos."],
+  ["This is the most difficult problem on the test.","Este é o problema mais difícil da prova."]]},
+ {n:"Comparativo 2",k:"comp",s:[
+  ["The train is faster than the bus.","O trem é mais rápido que o ônibus."],
+  ["This book is thicker than the magazine.","Este livro é mais grosso que a revista."],
+  ["Gold is more valuable than silver.","O ouro é mais valioso que a prata."],
+  ["My dog is friendlier than my cat.","Meu cachorro é mais amigável que meu gato."],
+  ["Your car is cleaner than mine.","Seu carro está mais limpo que o meu."]]},
+ {n:"Superlativo 3",k:"sup",s:[
+  ["That was the best concert of my life.","Aquele foi o melhor show da minha vida. (adjetivo irregular “good”)"],
+  ["She bought the most beautiful dress in the store.","Ela comprou o vestido mais bonito da loja."],
+  ["This room is the quietest place in the house.","Este quarto é o lugar mais silencioso da casa."],
+  ["It was the most boring meeting I've ever attended.","Foi a reunião mais chata de que já participei."],
+  ["That is the least useful tool in the toolbox.","Aquela é a ferramenta menos útil na caixa de ferramentas."]]},
+ {n:"Comparativo 3",k:"comp",s:[
+  ["The exam was harder than we expected.","O exame foi mais difícil do que esperávamos."],
+  ["This coffee is stronger than the one you made yesterday.","Este café está mais forte que o que você fez ontem."],
+  ["Traveling by plane is more comfortable than traveling by car.","Viajar de avião é mais confortável do que viajar de carro."],
+  ["Her grades are worse than they were last semester.","As notas dela estão piores do que estavam no semestre passado. (adjetivo irregular “bad”)"],
+  ["This neighborhood is safer than the downtown area.","Este bairro é mais seguro do que a região do centro."]]}
+];
+const PROPER=new Set(["Mount","Everest","Tokyo","English","I","I've"]);
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const prep=en=>{const words=en.replace(/\.$/,"").split(" ");if(!PROPER.has(words[0]))words[0]=words[0].toLowerCase();return words};
+const cap=w=>w.charAt(0).toUpperCase()+w.slice(1);
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// LEDs on every board
+for(const b of document.querySelectorAll(".board")){
+  const n=window.innerWidth<640?18:30;
+  const strip=c=>`<div class="leds ${c}">${Array.from({length:n},(_,i)=>`<i class="led" style="--i:${i}"></i>`).join("")}</div>`;
+  b.insertAdjacentHTML("afterbegin",strip("t"));b.insertAdjacentHTML("beforeend",strip("b"));
+}
+function fx(board,kind){board.dataset.fx="";void board.offsetWidth;board.dataset.fx=kind;if(kind!=="party")setTimeout(()=>{if(board.dataset.fx===kind)board.dataset.fx=""},1400)}
+
+// sound
+let soundOn=true,ac=null;
+function tone(f,t0,d,type="sine",v=.12){
+  if(!soundOn)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();
+    o.type=type;o.frequency.value=f;const s=ac.currentTime+t0;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);
+    o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d+.02)}catch(e){}
+}
+const sfx={
+  seat:()=>{tone(180,0,.09,"triangle",.18);tone(520,.01,.05,"sine",.05)},
+  lift:()=>tone(660,0,.05,"sine",.04),
+  ok:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.18,"square",.06)),
+  bad:()=>{tone(220,0,.18,"sawtooth",.07);tone(165,.16,.26,"sawtooth",.07)},
+  end:()=>[392,523,659,784,659,1047].forEach((f,i)=>tone(f,i*.12,.22,"square",.06))
+};
+
+function confetti(board,n=46){
+  if(reduced)return;const cols=["#ffcf33","#4dff8a","#59c8ff","#ff4d5e","#ffffff"];const W=board.clientWidth;
+  for(let i=0;i<n;i++){const c=document.createElement("i");c.className="conf";
+    c.style.left=Math.random()*W+"px";c.style.background=cols[i%cols.length];
+    c.style.setProperty("--dx",(Math.random()*160-80)+"px");c.style.setProperty("--r",(Math.random()*720-360)+"deg");
+    c.style.animationDelay=Math.random()*.3+"s";board.appendChild(c);setTimeout(()=>c.remove(),2000)}
+}
+
+let round=null,lastItems=[],lastName="",lastWrong=[],showTr=true,locked=false,tries=0,streak=0;
+
+$("sets").innerHTML=GROUPS.map((g,i)=>`<button class="set" data-g="${i}"><b>${esc(g.n)}</b><span>5 frases · ${g.k==="sup"?"superlativo":"comparativo"}</span></button>`).join("")
+ +`<button class="set" data-g="sup"><b>Todo o superlativo</b><span>15 frases</span></button>`
+ +`<button class="set" data-g="comp"><b>Todo o comparativo</b><span>15 frases</span></button>`
+ +`<button class="set all" data-g="all"><b>Todas as frases</b><span>30 frases embaralhadas</span></button>`;
+
+$("sets").addEventListener("click",e=>{
+  const b=e.target.closest(".set");if(!b)return;const g=b.dataset.g;let list,name;
+  if(g==="all"){list=GROUPS.flatMap(x=>x.s);name="Todas as frases"}
+  else if(g==="sup"||g==="comp"){list=GROUPS.filter(x=>x.k===g).flatMap(x=>x.s);name=g==="sup"?"Superlativo":"Comparativo"}
+  else{list=GROUPS[+g].s;name=GROUPS[+g].n}
+  sfx.lift();start(list.map(([en,pt])=>({en,pt})),name);
+});
+$("pname").addEventListener("input",()=>$("nameForm").classList.remove("need"));
+$("nameForm").addEventListener("submit",e=>{
+  e.preventDefault();const pn=$("pname").value.trim();
+  if(!pn){const nm=$("nameForm");nm.classList.remove("need");void nm.offsetWidth;nm.classList.add("need");$("pname").focus();sfx.bad();return}
+  player=pn;store.set(NAMEKEY,pn);$("hiName").textContent=pn;sfx.ok();show("start");
+});
+$("bChange").addEventListener("click",()=>{show("intro");$("pname").focus();$("pname").select()});
+$("bHome").addEventListener("click",()=>{round=null;show("intro")});
+$("bSeeRank").addEventListener("click",()=>$("rank").scrollIntoView({behavior:"smooth"}));
+{const cols=[["#ff4f7b","#b8264d","#fff"],["#2ee6c9","#139b86","#063a33"],["#ffd23f","#c99a00","#3a2b00"],["#ff8a3d","#c4561a","#fff"]];let k=0;
+ const mk=(w,id)=>{$(id).innerHTML=[...w].map(ch=>{const [c,e,t]=cols[k%4];return `<span class="lt" style="--i:${k++};--c:${c};--e:${e};color:${t}">${ch}</span>`}).join("")};
+ mk("ENTRE","w1");mk("LINHAS","w2");}
+
+// ranking (saved in this browser)
+const RKEY="monteAFrase.ranking.v1",NAMEKEY="monteAFrase.nome";
+const mem={};
+const store={
+  get(k){try{const v=localStorage.getItem(k);return v===null?mem[k]??null:v}catch(e){return mem[k]??null}},
+  set(k,v){mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}}
+};
+let player=store.get(NAMEKEY)||"";$("pname").value=player;
+const loadRank=()=>{try{const a=JSON.parse(store.get(RKEY)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}};
+const saveRank=a=>store.set(RKEY,JSON.stringify(a));
+const LEVELS=[[9,"Lenda do Inglês"],[7,"Craque das Frases"],[5,"Aprendiz Esperto"],[1,"Iniciante Corajoso"]];
+const levelOf=n=>LEVELS.find(([m])=>n>=m)[1];
+const cmp=(a,b)=>b.pct-a.pct||b.n-a.n||a.t-b.t;
+const ROUNDS=["Todas as rodadas","Todas as frases","Superlativo","Comparativo",...GROUPS.map(g=>g.n)];
+$("rf").innerHTML=ROUNDS.map(r=>`<option>${esc(r)}</option>`).join("");
+let lastEntry=null;
+function rankRows(filter){const a=loadRank().filter(x=>filter==="Todas as rodadas"||x.round===filter);return a.sort(cmp)}
+function renderRank(){
+  const f=$("rf").value,rows=rankRows(f);
+  $("rbody").innerHTML=rows.length?rows.slice(0,50).map((x,i)=>{
+    const d=new Date(x.t);
+    return `<tr class="${lastEntry&&x.t===lastEntry.t&&x.name===lastEntry.name?"me":""}"><td><span class="pos ${i<3?"p"+(i+1):""}">${i+1}</span></td><td class="nmc">${esc(x.name)}</td><td>${esc(levelOf(x.nota))}</td><td class="r"><b>${x.nota}</b></td><td class="r">${x.pct}%</td><td>${esc(x.round)} <span class="hm">(${x.n})</span></td><td class="r">${d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})} ${d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</td></tr>`}).join("")
+   :`<tr><td colspan="7" class="empty-r">Nenhuma partida ${f==="Todas as rodadas"?"":"nesta rodada "}ainda. Jogue a primeira e apareça aqui!</td></tr>`;
+}
+$("rf").addEventListener("change",renderRank);
+$("bCopy").addEventListener("click",async()=>{
+  const f=$("rf").value,rows=rankRows(f);
+  const txt=`Classificação – Monte a Frase (${f})\n`+rows.map((x,i)=>`${i+1}º ${x.name} – nota ${x.nota} (${x.pct}%) – ${x.round}`).join("\n");
+  try{await navigator.clipboard.writeText(txt);$("cmsg").textContent="Ranking copiado!"}catch(e){$("cmsg").textContent="Não foi possível copiar neste navegador."}
+  setTimeout(()=>$("cmsg").textContent="",2500);
+});
+$("bReset").addEventListener("click",()=>{$("cfm").classList.remove("hide");$("bReset").classList.add("hide")});
+$("bNo").addEventListener("click",()=>{$("cfm").classList.add("hide");$("bReset").classList.remove("hide")});
+$("bYes").addEventListener("click",()=>{saveRank([]);lastEntry=null;$("cfm").classList.add("hide");$("bReset").classList.remove("hide");renderRank()});
+renderRank();
+const syncTr=v=>{showTr=v;$("tr0").checked=v;$("tr1").checked=v;if(round)renderHint()};
+const syncSnd=v=>{soundOn=v;$("snd0").checked=v;$("snd1").checked=v};
+$("tr0").addEventListener("change",e=>syncTr(e.target.checked));
+$("tr1").addEventListener("change",e=>syncTr(e.target.checked));
+$("snd0").addEventListener("change",e=>syncSnd(e.target.checked));
+$("snd1").addEventListener("change",e=>syncSnd(e.target.checked));
+
+function show(id){for(const s of ["intro","start","game","result"])$(s).classList.toggle("hide",s!==id);$("hdr").classList.toggle("hide",id==="intro");$("rank").classList.toggle("hide",id==="game");window.scrollTo({top:0})}
+function start(items,name){
+  lastItems=items;lastName=name;streak=0;
+  round={name,items:shuffle(items).map(x=>({...x,words:prep(x.en)})),i:0,answers:[]};
+  $("gname").textContent=name;$("gplayer").textContent="Jogador: "+player;$("game").dataset.fx="";show("game");load();
+}
+function renderHint(){const it=round.items[round.i];$("hint").innerHTML=showTr?`Dica: <b>${esc(it.pt)}</b>`:"Monte a frase em inglês."}
+function lamps(){$("l1").classList.toggle("off",tries>=2);$("l2").classList.toggle("off",tries>=1)}
+function setStreak(){const s=$("streak");s.textContent="SEQUÊNCIA "+streak;s.classList.remove("hot");if(streak>1){void s.offsetWidth;s.classList.add("hot")}}
+function load(){
+  const it=round.items[round.i];tries=0;locked=false;lamps();setStreak();
+  $("gcount").textContent=`Frase ${round.i+1} de ${round.items.length}`;
+  $("bar").style.width=(round.i/round.items.length*100)+"%";
+  renderHint();
+  let order=shuffle(it.words.map((w,k)=>k));
+  if(it.words.length>2)while(order.every((k,j)=>it.words[k]===it.words[j]))order=shuffle(order);
+  $("rail").className="rail";$("rail").innerHTML="";
+  $("bank").innerHTML=order.map(k=>`<span class="w" tabindex="0" role="button">${esc(it.words[k])}</span>`).join("");
+  $("bank").querySelectorAll(".w").forEach((w,i)=>{w.style.animationDelay=i*40+"ms";w.classList.add("pop");w.addEventListener("animationend",()=>{w.classList.remove("pop");w.style.animationDelay=""},{once:true})});
+  $("fb").className="fb";$("bCheck").classList.remove("hide");$("bNext").classList.add("hide");$("bCheck").textContent="Verificar";
+  $("bClear").disabled=false;refresh();
+}
+function refresh(){
+  const r=$("rail");const n=r.querySelectorAll(".w").length;
+  if(!locked){r.classList.remove("bad");document.querySelectorAll(".w.wrong,.w.right").forEach(w=>w.classList.remove("wrong","right"))}
+  let e=r.querySelector(".empty");
+  if(!n&&!e)r.insertAdjacentHTML("afterbegin",`<span class="empty">Arraste as palavras para cá…</span>`);
+  if(n&&e)e.remove();
+  let d=r.querySelector(".dot");if(d)d.remove();if(n)r.insertAdjacentHTML("beforeend",`<span class="dot">.</span>`);
+  $("bCheck").disabled=$("bank").querySelectorAll(".w").length>0;
+}
+function seat(w){
+  w.classList.remove("seat","pop");void w.offsetWidth;
+  if(w.parentElement.id==="rail"){w.classList.add("seat");const r=$("rail");r.classList.remove("thunk");void r.offsetWidth;r.classList.add("thunk");sfx.seat()}
+  else{w.classList.add("pop");sfx.lift()}
+  w.addEventListener("animationend",()=>w.classList.remove("seat","pop"),{once:true});
+}
+function moveTap(w){
+  if(locked)return;
+  const to=w.parentElement.id==="bank"?$("rail"):$("bank");
+  if(to.id==="rail")to.insertBefore(w,to.querySelector(".dot"));else to.appendChild(w);
+  refresh();seat(w);
+}
+let drag=null;
+document.addEventListener("pointerdown",e=>{
+  const w=e.target.closest(".w");if(!w||locked||w.classList.contains("ghost"))return;
+  e.preventDefault();drag={w,x0:e.clientX,y0:e.clientY,moved:false,ghost:null};
+});
+document.addEventListener("pointermove",e=>{
+  if(!drag)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<6)return;
+  if(!drag.moved){
+    drag.moved=true;const r=drag.w.getBoundingClientRect();
+    drag.ox=drag.x0-r.left;drag.oy=drag.y0-r.top;
+    const g=drag.w.cloneNode(true);g.classList.remove("seat","pop","wrong","right");g.classList.add("ghost");g.style.width=r.width+"px";document.body.appendChild(g);drag.ghost=g;
+    drag.w.classList.add("lift");sfx.lift();
+  }
+  drag.ghost.style.left=(e.clientX-drag.ox)+"px";drag.ghost.style.top=(e.clientY-drag.oy)+"px";
+  const t=zoneAt(e.clientX,e.clientY);
+  $("rail").classList.toggle("over",!!t&&t.id==="rail");$("bank").classList.toggle("over",!!t&&t.id==="bank");
+});
+function zoneAt(x,y){const el=document.elementFromPoint(x,y);return el?el.closest("#rail,#bank"):null}
+document.addEventListener("pointerup",e=>{
+  if(!drag)return;const d=drag;drag=null;
+  $("rail").classList.remove("over");$("bank").classList.remove("over");
+  if(!d.moved){moveTap(d.w);return}
+  d.ghost.remove();d.w.classList.remove("lift");
+  const z=zoneAt(e.clientX,e.clientY);if(!z){refresh();return}
+  let before=null;
+  for(const c of [...z.querySelectorAll(".w")].filter(c=>c!==d.w)){const r=c.getBoundingClientRect();
+    if(e.clientY<r.top||(e.clientY<=r.bottom&&e.clientX<r.left+r.width/2)){before=c;break}}
+  if(!before&&z.id==="rail")before=z.querySelector(".dot");
+  z.insertBefore(d.w,before);refresh();seat(d.w);
+});
+document.addEventListener("pointercancel",()=>{if(drag){if(drag.ghost)drag.ghost.remove();drag.w.classList.remove("lift");drag=null;refresh()}});
+document.addEventListener("keydown",e=>{const w=e.target.closest&&e.target.closest(".w");if(w&&(e.key==="Enter"||e.key===" ")){e.preventDefault();moveTap(w)}});
+
+$("bClear").addEventListener("click",()=>{if(locked)return;for(const w of [...$("rail").querySelectorAll(".w")]){$("bank").appendChild(w)}refresh();$("bank").querySelectorAll(".w").forEach(w=>{w.classList.add("pop");w.addEventListener("animationend",()=>w.classList.remove("pop"),{once:true})});sfx.lift()});
+
+$("bCheck").addEventListener("click",()=>{
+  const it=round.items[round.i];
+  const tiles=[...$("rail").querySelectorAll(".w")];const got=tiles.map(w=>w.textContent);
+  const ok=got.join(" ")===it.words.join(" ");
+  tries++;lamps();
+  if(ok){
+    const pts=tries===1?1:.5;streak++;setStreak();
+    round.answers.push({...it,got,pts,tries});locked=true;
+    $("rail").className="rail ok";fx($("game"),"ok");confetti($("game"),tries===1?50:24);sfx.ok();
+    $("fb").className="fb show";
+    $("fb").innerHTML=`<h3>${tries===1?"Perfeito, de primeira!":"Boa, acertou na 2ª tentativa!"} <span class="pts">+${tries===1?"1":"½"} ponto</span></h3><p style="margin:4px 0 0">${esc(it.en)}</p>`;
+    done();
+  }else if(tries<2){
+    tiles.forEach((w,k)=>w.classList.add(got[k]===it.words[k]?"right":"wrong"));
+    const nOk=tiles.filter((w,k)=>got[k]===it.words[k]).length;
+    $("rail").classList.remove("bad");void $("rail").offsetWidth;$("rail").classList.add("bad");
+    fx($("game"),"bad");sfx.bad();
+    $("fb").className="fb show";
+    $("fb").innerHTML=`<h3>Ainda não! Você tem mais 1 tentativa.</h3><p style="margin:4px 0 0">${nOk} de ${it.words.length} palavras estão no lugar certo (em verde). Troque as vermelhas de posição e verifique de novo.</p>`;
+    $("bCheck").textContent="Verificar de novo";
+  }else{
+    streak=0;setStreak();
+    tiles.forEach((w,k)=>{if(got[k]!==it.words[k])w.classList.add("wrong")});
+    round.answers.push({...it,got,pts:0,tries});locked=true;
+    $("rail").className="rail bad";fx($("game"),"bad");sfx.bad();
+    $("fb").className="fb show";
+    $("fb").innerHTML=`<h3>Não foi dessa vez.</h3><p style="margin:4px 0 0">A ordem correta é: <span class="ans">${esc(it.en)}</span></p>`;
+    done();
+  }
+});
+function done(){
+  $("bCheck").classList.add("hide");$("bNext").classList.remove("hide");$("bClear").disabled=true;
+  $("bar").style.width=((round.i+1)/round.items.length*100)+"%";
+  $("bNext").textContent=round.i+1<round.items.length?"Próxima →":"Ver resultado";$("bNext").focus();
+}
+$("bNext").addEventListener("click",()=>{round.i++;if(round.i<round.items.length)load();else finish()});
+$("bQuit").addEventListener("click",()=>{if(round.answers.length)finish();else show("start")});
+
+function finish(){
+  const a=round.answers,n=a.length,sum=a.reduce((s,x)=>s+x.pts,0);
+  const pct=Math.round(sum/n*100),nota=Math.max(1,Math.round(pct/10));
+  const n1=a.filter(x=>x.pts===1).length,n2=a.filter(x=>x.pts===.5).length,n0=n-n1-n2;
+  $("nota").textContent=nota;$("sPct").textContent=pct+"%";$("s1").textContent=n1;$("s2").textContent=n2;$("s0").textContent=n0;
+  $("ring").style.background=`conic-gradient(var(--aqua),var(--pink) ${pct*3.6}deg,#ffffff1a 0)`;
+  $("msg").textContent=nota>=9?"Excelente! Você domina o assunto.":nota>=7?"Muito bom! Falta pouco para a nota máxima.":nota>=5?"Bom caminho! Revise as frases abaixo.":"Vamos praticar mais um pouco — você consegue!";
+  $("bWrong").classList.toggle("hide",n1===n);
+  $("list").innerHTML=`<h2>Correção frase por frase</h2><p class="note">De primeira vale 1 ponto, na 2ª tentativa vale ½ ponto. Total: ${String(sum).replace(".",",")} de ${n} pontos.</p>`+a.map(x=>{
+    const c=x.pts===1?"y":x.pts?"h":"n",t=x.pts===1?"1ª":x.pts?"2ª":"✗";
+    return `<div class="it"><span class="ic ${c}">${t}</span><div><p><b>${esc(x.en)}</b></p>${x.pts?"":`<p class="you">Sua resposta: ${esc(cap(x.got.join(" "))+".")}</p>`}<p class="tr">${esc(x.pt)}</p></div></div>`}).join("");
+  lastWrong=a.filter(x=>x.pts<1).map(({en,pt})=>({en,pt}));
+  $("level").textContent=levelOf(nota);
+  if(round.name.startsWith("Revisão")){
+    lastEntry=null;$("place").textContent="Rodada de revisão: não entra no ranking.";
+  }else{
+    lastEntry={name:player,nota,pct,n,round:round.name,t:Date.now()};
+    const all=loadRank();all.push(lastEntry);saveRank(all);
+    const pos=rankRows(round.name).findIndex(x=>x.t===lastEntry.t&&x.name===lastEntry.name)+1;
+    $("place").innerHTML=`${esc(player)}, você ficou em <b>${pos}º lugar</b> no ranking de ${esc(round.name)}.`;
+    $("rf").value=round.name;
+  }
+  renderRank();
+  show("result");
+  const rb=$("rboard");rb.dataset.fx="";
+  setTimeout(()=>{if(nota>=7){fx(rb,"party");confetti(rb,80)}else fx(rb,"ok");sfx.end()},150);
+}
+$("bRetry").addEventListener("click",()=>start(lastItems,lastName));
+$("bWrong").addEventListener("click",()=>start(lastWrong,lastName.startsWith("Revisão")?lastName:"Revisão: "+lastName));
+$("bMenu").addEventListener("click",()=>{round=null;show("start")});
+}
+</script>
+</body>
+</html>
